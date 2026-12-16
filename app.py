@@ -1,67 +1,60 @@
 import streamlit as st
-import requests
-import numpy as np
-import json
-import os
+from learn_data import learning_paths
+from portfolio_data import portfolio_module
+from profile_data import profile_module
+from search_module import gig_finder
 
-st.set_page_config(page_title="Skill2Earn", page_icon="🚀", layout="wide")
-
-st.title("🚀 Skill2Earn")
-st.subheader("Learn Skills. Build Your Portfolio. Discover Opportunities.")
-
-API_URL = "https://api-3cf4b59f.bharatgen.com/v1/embeddings"
-API_KEY = os.environ.get("PARAM_API_KEY")
-
-with open("skill2earn_gigs.json", "r", encoding="utf-8") as f:
-    gigs = json.load(f)
-
-def get_embedding(text):
-    response = requests.post(
-        API_URL,
-        headers={
-            "Authorization": f"Bearer {API_KEY}",
-            "Content-Type": "application/json"
-        },
-        json={"model": "param2-embedding", "input": text},
-        timeout=60
-    )
-    response.raise_for_status()
-    return response.json()["data"][0]["embedding"]
-
-def cosine_similarity(a, b):
-    a = np.array(a)
-    b = np.array(b)
-    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b))
-
-query = st.text_input(
-    "What skills do you have?",
-    placeholder="Example: I can design posters using Canva"
+st.set_page_config(
+    page_title="Skill2Earn 2.0",
+    page_icon="🚀",
+    layout="wide"
 )
 
-if st.button("Find Opportunities"):
-    if not API_KEY:
-        st.error("API key not configured.")
-    elif query.strip():
-        with st.spinner("Finding relevant opportunities..."):
-            query_embedding = get_embedding(query)
+st.title("🚀 Skill2Earn")
+st.caption("Learn Skills. Build Your Portfolio. Discover Opportunities.")
 
-            results = []
-            for gig in gigs:
-                score = cosine_similarity(
-                    query_embedding, gig["embedding"]
-                )
-                results.append((float(score), gig))
+st.sidebar.title("Navigation")
 
-            results.sort(key=lambda x: x[0], reverse=True)
+menu = st.sidebar.radio(
+    "Explore Skill2Earn",
+    [
+        "🏠 Home",
+        "🔍 Smart Gig Finder",
+        "📚 Learn",
+        "💼 Portfolio",
+        "👤 Skill Profile"
+    ]
+)
 
-        st.success("Matching opportunities found!")
+if menu == "🏠 Home":
+    st.header("Welcome to Skill2Earn!")
+    st.subheader("Learn → Build → Discover → Grow")
 
-        for score, gig in results[:3]:
-            st.subheader(gig["title"])
-            st.write("Category:", gig["category"])
-            st.write("Budget:", gig["budget"])
-            st.write("Duration:", gig["duration"])
-            st.caption(f"Similarity score: {score:.4f}")
-            st.divider()
-    else:
-        st.warning("Please enter your skills.")
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Learning Paths", len(learning_paths))
+    col2.metric("Sample Opportunities", "5")
+    col3.metric("AI Model", "Param 2")
+
+    st.info("Choose a module from the sidebar to begin.")
+
+elif menu == "🔍 Smart Gig Finder":
+    gig_finder()
+
+elif menu == "📚 Learn":
+    st.header("📚 Skill Learning Hub")
+
+    selected = st.selectbox(
+        "Choose a learning path",
+        list(learning_paths.keys())
+    )
+
+    st.subheader(selected)
+
+    for i, step in enumerate(learning_paths[selected], 1):
+        st.checkbox(step, key=f"{selected}_{i}")
+
+elif menu == "💼 Portfolio":
+    portfolio_module()
+
+elif menu == "👤 Skill Profile":
+    profile_module()
